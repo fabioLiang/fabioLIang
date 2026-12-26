@@ -73,7 +73,7 @@ def silverfix():
         symbols += f'<image id="s{i}" width="{w}" height="{h}" href="{jpg(f"silverfix-{name}.jpg")}"/>'
         uses += f'<rect x="{x + 7}" y="10" width="{w}" height="{h}" fill="#000" opacity=".4"/><use href="#s{i}" x="{x}"/>'
         x += w + gap
-    css = f".m{{animation:m 48s linear infinite}}@keyframes m{{to{{transform:translateX(-{x}px)}}}}"
+    css = f".m{{animation:m 70s linear infinite}}@keyframes m{{to{{transform:translateX(-{x}px)}}}}"
     return film(1, "SilverFix", css, (
         f'<defs>{symbols}<g id="wall">{uses}</g><linearGradient id="fade"><stop stop-color="#1c1d1f"/><stop offset=".3" stop-color="#1c1d1f" stop-opacity=".94"/>'
         f'<stop offset=".5" stop-color="#1c1d1f" stop-opacity="0"/></linearGradient></defs><rect width="{PW}" height="{PH}" fill="#1c1d1f"/>'
@@ -133,7 +133,7 @@ def ship_flow():
 
 def closer_look():
     """Real screens of the portfolio: title, covers waking up under the pointer, film."""
-    n, T = 6, 18
+    n, T = 5, 20
     css, out = "", ""
     for i in range(n):  # each screen fades in over the previous one, then the first fades back in on top
         a = i * 100 / n
@@ -146,8 +146,8 @@ def closer_look():
 def toolbox():
     """A focus ring that turns to one tool after another."""
     tools = ["TypeScript", "React", "Rust", "Tauri", "Canvas", "Web Workers", "Vite", "Shell"]
-    gap, n, T, h = 320, len(tools), 24, 200
-    stops = "".join(f"{(i + .72) * 100 / n:.2f}%{{transform:translateX(-{i * gap}px)}}{(i + 1) * 100 / n:.2f}%{{transform:translateX(-{(i + 1) * gap}px)}}" for i in range(n))
+    gap, n, T, h = 320, len(tools), 40, 200
+    stops = "".join(f"{(i + .82) * 100 / n:.2f}%{{transform:translateX(-{i * gap}px)}}{(i + 1) * 100 / n:.2f}%{{transform:translateX(-{(i + 1) * gap}px)}}" for i in range(n))
     css = f".r{{animation:r {T}s cubic-bezier(.6,0,.2,1) infinite}}@keyframes r{{0%{{transform:none}}{stops}}}"
     span = gap * n
     ribs = "".join(f'<rect x="{x}" y="0" width="13" height="46" rx="3"/>' for x in range(-gap * 3, span + gap * 3, 20))
@@ -229,19 +229,19 @@ def hero(t):
     a, far = math.radians(112.5), 2600
     wedge = f"M0 0L{far * math.cos(a):.0f} {-far * math.sin(a):.0f}H{-far * math.cos(a):.0f}Z"
     blades = "".join(f'<g transform="rotate({45 * i})"><path class="b" fill="{"#1b1a1c" if i % 2 else "#232225"}" d="{wedge}"/></g>' for i in range(8))
-    css = (".b{transform:translateX(960px);stroke:#47454a;stroke-width:1.5;animation:b 2.3s .5s cubic-bezier(.75,0,.2,1) both}"
-           "@keyframes b{from{transform:translateX(34px)}}"
-           ".i{animation:i 2.3s .5s cubic-bezier(.75,0,.2,1) both}@keyframes i{from{transform:rotate(-75deg)}}"
-           ".z{transform-origin:640px 330px;animation:z 3.4s .5s cubic-bezier(.2,.6,.2,1) both}@keyframes z{from{transform:scale(1.14)}}"
-           ".n{animation:n 2.6s .9s cubic-bezier(.2,.7,.2,1) both}@keyframes n{from{transform:translateY(120px)}}"
-           ".a{opacity:0;animation:a 1.7s 2.9s both}@keyframes a{0%{opacity:0;transform:scale(1.12)}25%,75%{opacity:1;transform:none}100%{opacity:0}}"
+    css = (".b{transform:translateX(960px);stroke:#47454a;stroke-width:1.5;animation:b 1.9s .15s cubic-bezier(.75,0,.2,1) both}"
+           "@keyframes b{from{transform:translateX(150px)}}"
+           ".i{animation:i 1.9s .15s cubic-bezier(.75,0,.2,1) both}@keyframes i{from{transform:rotate(-75deg)}}"
+           ".z{transform-origin:640px 330px;animation:z 3s .15s cubic-bezier(.2,.6,.2,1) both}@keyframes z{from{transform:scale(1.14)}}"
+           ".n{animation:n 2.2s .3s cubic-bezier(.2,.7,.2,1) both}@keyframes n{from{transform:translateY(120px)}}"
+           ".a{opacity:0;animation:a 1.7s 2.1s both}@keyframes a{0%{opacity:0;transform:scale(1.12)}25%,75%{opacity:1;transform:none}100%{opacity:0}}"
            ".a{transform-origin:640px 240px}"
-           ".l{animation:l 1.2s 2.7s both}@keyframes l{from{opacity:0;transform:translateY(10px)}}"
-           ".t{animation:t 5s ease-in-out infinite}@keyframes t{50%{opacity:.25}}"
-           ".u{animation:u 9s ease-in-out infinite}@keyframes u{50%{opacity:.7}}"
+           ".l{animation:l 1.2s 1.9s both}@keyframes l{from{opacity:0;transform:translateY(10px)}}"
+           ".t{animation:t 8s ease-in-out infinite}@keyframes t{50%{opacity:.45}}"
+           ""
            ".w{animation:w 7s ease-in-out infinite}@keyframes w{50%{transform:translateX(26px);opacity:.25}}"
-           ".q{opacity:0;animation:q 11s 5s ease-in infinite}.q2{animation-delay:10s}@keyframes q{0%{opacity:0;transform:translateX(-80px)}3%{opacity:1}8%,100%{opacity:0;transform:translateX(430px)}}"
-           ".q3{transform:translate(180px,0);animation:q3 46s linear infinite}@keyframes q3{from{transform:translate(-160px,40px)}to{transform:translate(1300px,-20px)}}" + STILL)
+           ".q{opacity:0;animation:q 24s 4s ease-in infinite}.q2{animation-delay:15s}@keyframes q{0%{opacity:0;transform:translateX(-80px)}1.5%{opacity:1}4%,100%{opacity:0;transform:translateX(430px)}}"
+           ".q3{transform:translate(180px,0);animation:q3 60s linear infinite}@keyframes q3{from{transform:translate(-160px,40px)}to{transform:translate(1300px,-20px)}}" + STILL)
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {HW} {HH}" role="img" aria-label="Fabio Liang。{TAGLINE}"><style>{css}</style><defs>'
         + grad("sky", t["sky"]) + grad("m1", t["m1"]) + grad("m2", t["m2"]) + grad("m3", t["m3"]) + grad("lake", t["lake"])

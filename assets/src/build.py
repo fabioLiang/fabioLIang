@@ -15,14 +15,15 @@ from fontTools.ttLib import TTFont
 SRC = Path(__file__).parent
 OUT = SRC.parent
 FONTS = {w: TTFont(SRC / f"ibm-plex-sans-latin-{w}-normal.woff2") for w in (500, 600)}
-# Only holds the characters in TAGLINE; swap in the full Noto Sans SC to change it.
+# Only holds the Chinese characters used below; swap in the full Noto Sans SC to change the copy.
 FONTS["sc"] = TTFont(SRC / "noto-sans-sc-subset.woff2")
 TAGLINE = "拍照，也写软件。"
 
-# One frame of film: 400 wide, 3:2 picture, eight perforations.
-W, H = 400, 366
-PX, PY, PW, PH = 14, 54, 372, 248
+# One frame of film: a wide picture between two rows of perforations.
+W, PX, PY, PW, PH = 1280, 20, 46, 1240, 480
+H = PH + 2 * PY
 BASE, EDGE = "#2a2723", "#f0b35a"
+STILL = "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"
 
 
 def text(s, x, y, size, fill, weight=500, track=0.0, anchor="start"):
@@ -39,102 +40,128 @@ def text(s, x, y, size, fill, weight=500, track=0.0, anchor="start"):
     return f'<path fill="{fill}" d="{pen.getCommands()}"/>'
 
 
-def film(number, name, picture, over=""):
+def film(number, name, css, picture):
     """Film base with real holes, so the page shows through in either theme."""
     d = f"M0 0H{W}V{H}H0Z"
-    for y in (24, H - 46):
-        for i in range(8):
-            x = 25 + i * 50 - 12
-            d += (f"M{x+4} {y}h16a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-16"
-                  f"a4 4 0 0 1 -4 -4v-14a4 4 0 0 1 4 -4Z")
+    for y in (20, H - 38):
+        for i in range(32):
+            x = 9 + i * 40
+            d += (f"M{x + 4} {y}h14a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-14"
+                  f"a4 4 0 0 1 -4 -4v-10a4 4 0 0 1 4 -4Z")
+    marks = "".join(text(s, x, 15, 14, EDGE, 600) for s, x in (
+        (str(number), PX), (name, 360), (f"{number}A", 680), (name, 1000)))
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" aria-label="{name}">'
-        f'<path fill="{BASE}" fill-rule="evenodd" d="{d}"/>'
-        + text(str(number), PX, 17, 16, EDGE, 600)
-        + text(f"{number}A", W / 2 + PX, 17, 16, EDGE, 600)
-        + text(name, PX, H - 6, 16, EDGE, 600)
-        + f'<clipPath id="p"><rect x="{PX}" y="{PY}" width="{PW}" height="{PH}" rx="3"/></clipPath>'
-        f'<g clip-path="url(#p)"><g transform="translate({PX} {PY})">{picture}</g></g>{over}</svg>'
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" aria-label="{name}"><style>{css}{STILL}</style>'
+        f'<path fill="{BASE}" fill-rule="evenodd" d="{d}"/>{marks}'
+        f'<clipPath id="p"><rect x="{PX}" y="{PY}" width="{PW}" height="{PH}" rx="3"/></clipPath>'
+        f'<g clip-path="url(#p)"><g transform="translate({PX} {PY})">{picture}</g></g></svg>'
     )
 
 
-def loop(name, count, seconds):
-    """CSS that shows `count` stacked layers one at a time."""
-    share = 100 / count
-    return (f".{name}{{opacity:0;animation:{name} {seconds}s linear infinite}}.{name}0{{opacity:1}}"
-            f"@keyframes {name}{{0%,{share-4:.1f}%{{opacity:1}}{share:.1f}%,96%{{opacity:0}}100%{{opacity:1}}}}"
-            + "".join(f".{name}{i}{{animation-delay:{(i - count) * seconds / count if i else 0}s}}" for i in range(count)))
-
-
-STILL = "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"
+def jpg(file):
+    return "data:image/jpeg;base64," + base64.b64encode((SRC / file).read_bytes()).decode()
 
 
 def silverfix():
-    """Three real SilverFix exports, with the frame picked in grease pencil."""
-    layers = ""
-    for i, file in enumerate(("silverfix.jpg", "silverfix-film-35mm.jpg", "silverfix-palette-bar.jpg")):
-        jpg = base64.b64encode((SRC / file).read_bytes()).decode()
-        layers += (f'<g class="f f{i}"><rect width="{PW}" height="{PH}" fill="#171513"/>'
-                   f'<image width="{PW}" height="{PH}" href="data:image/jpeg;base64,{jpg}"/></g>')
-    pencil = (
-        "<style>.g{stroke-dasharray:1;animation:d 1.4s 2.6s ease-in-out both}"
-        "@keyframes d{from{stroke-dashoffset:1;opacity:0}1%{opacity:1}to{stroke-dashoffset:0}}"
-        + loop("f", 3, 12) + STILL + "</style>"
-        '<path class="g" pathLength="1" fill="none" stroke="#e8402c" stroke-width="6" '
-        'stroke-linecap="round" stroke-linejoin="round" d="M30 66C130 56 270 62 376 58C382 130 372 220 379 305'
-        'C270 311 130 303 23 309C16 220 28 130 20 50"/>'
-    )
-    return film(1, "SilverFix", layers, pencil)
-
-
-def ship_flow():
-    """Cyanotype of the workflow: plan, parallel work, one gate, ship."""
-    ink, hot = "#e9f1f5", "#ffc46b"
-    paths = [f"M48 124H104C136 124 130 {y} 162 {y}H206C238 {y} 232 124 264 124" for y in (64, 124, 184)]
-    lanes = "".join(f'<path d="{d}"/>' for d in paths)
-    pulses = "".join(f'<path class="r" pathLength="100" style="animation-delay:{i * .18}s" d="{d}"/>' for i, d in enumerate(paths))
-    dots = "".join(f'<circle cx="184" cy="{y}" r="9"/>' for y in (64, 124, 184))
-    css = ("<style>.r,.s{stroke-dasharray:12 200;stroke-dashoffset:14;animation:r 4s cubic-bezier(.5,0,.4,1) infinite}"
-           "@keyframes r{0%{stroke-dashoffset:14}50%,100%{stroke-dashoffset:-102}}"
-           ".s{animation-name:s}@keyframes s{0%,60%{stroke-dashoffset:14}76%,100%{stroke-dashoffset:-102}}"
-           ".v{animation:v 4s infinite}@keyframes v{0%,50%{stroke:#e9f1f5}58%,84%{stroke:#ffc46b}100%{stroke:#e9f1f5}}"
-           ".e{animation:e 4s infinite}@keyframes e{0%,68%{fill:#e9f1f5}76%,88%{fill:#ffc46b}100%{fill:#e9f1f5}}"
-           + STILL + "</style>")
-    return film(2, "ship-flow", (
-        f'{css}<rect width="{PW}" height="{PH}" fill="#17476f"/>'
-        f'<g fill="none" stroke="{ink}" stroke-width="3">{lanes}<path d="M264 124H322"/></g>'
-        f'<g fill="none" stroke="{hot}" stroke-width="6" stroke-linecap="round">{pulses}'
-        f'<path class="s" pathLength="100" d="M264 124H322"/></g>'
-        f'<g fill="#17476f" stroke="{ink}" stroke-width="3"><circle cx="48" cy="124" r="13"/>{dots}</g>'
-        f'<path class="v" stroke="{ink}" stroke-width="7" d="M268 88V160"/>'
-        f'<circle class="e" cx="324" cy="124" r="14" fill="{ink}"/>'
-        + text("Plan", 48, 168, 19, ink, anchor="middle")
-        + text("Build", 184, 224, 19, ink, anchor="middle")
-        + text("Verify", 268, 76, 19, ink, anchor="middle")
-        + text("Ship", 324, 168, 19, ink, anchor="middle")
+    """A drifting wall of real SilverFix exports."""
+    shots = [("centered-blur", 660), ("split-bar", 271), ("film-35mm", 551), ("liquid-glass", 293),
+             ("palette-bar", 566), ("color-walk", 437), ("v3-freeform", 623)]
+    h, gap = 400, 34
+    symbols, uses, x = "", "", 0
+    for i, (name, w440) in enumerate(shots):
+        w = round(w440 * h / 440)
+        symbols += f'<image id="s{i}" width="{w}" height="{h}" href="{jpg(f"silverfix-{name}.jpg")}"/>'
+        uses += f'<rect x="{x + 7}" y="10" width="{w}" height="{h}" fill="#000" opacity=".4"/><use href="#s{i}" x="{x}"/>'
+        x += w + gap
+    css = f".m{{animation:m 48s linear infinite}}@keyframes m{{to{{transform:translateX(-{x}px)}}}}"
+    return film(1, "SilverFix", css, (
+        f'<defs>{symbols}<g id="wall">{uses}</g><linearGradient id="fade"><stop stop-color="#1c1d1f"/><stop offset=".3" stop-color="#1c1d1f" stop-opacity=".94"/>'
+        f'<stop offset=".5" stop-color="#1c1d1f" stop-opacity="0"/></linearGradient></defs><rect width="{PW}" height="{PH}" fill="#1c1d1f"/>'
+        f'<g transform="translate(150 36) rotate(-3 500 200)"><g class="m"><use href="#wall"/><use href="#wall" x="{x}"/></g></g>'
+        f'<rect width="{PW}" height="{PH}" fill="url(#fade)"/>'
+        + text("SilverFix", 40, 236, 84, "#f4efe6", 600, -2)
+        + text("一张照片，八种边框引擎", 44, 290, 27, "#cfc8bc", "sc", 1)
     ))
 
 
-def closer_look():
-    """The portfolio's five numbered covers, opening one after another."""
-    covers = [
-        ("#8d8a85", "#f4f1ea", '<circle cx="104" cy="82" r="15" fill="#d9d5cd"/><path fill="#5a5854" d="M0 150L36 112L70 146L104 104L140 140V248H0Z"/>'
-                               '<path fill="#3a3835" d="M0 206L60 176L140 212V248H0Z"/>'),
-        ("#d9d5cd", "#23211f", '<path fill="#a5a19a" d="M0 248V96L70 40V248Z"/><path fill="#3a3835" d="M70 248V40L140 88V248Z"/>'
-                               '<path fill="#d9d5cd" d="M92 248V150a13 13 0 0 1 26 0V248Z"/>'),
-        ("#4a4845", "#f4f1ea", '<circle cx="70" cy="112" r="27" fill="#bdb9b1"/><path fill="#bdb9b1" d="M14 248C14 130 126 130 126 248Z"/>'),
-        ("#b4b0a8", "#23211f", '<path fill="#6d6a65" d="M0 200L140 60V120L0 248Z"/><path fill="#3a3835" d="M60 248L140 168V248Z"/>'),
-        ("#302e2c", "#f4f1ea", '<circle cx="84" cy="140" r="46" fill="#7d7a74"/><circle cx="102" cy="126" r="46" fill="#302e2c"/>'),
-    ]
+def ship_flow():
+    """Cyanotype of one run: a prompt, three planning steps, parallel workers, a gate, a release."""
+    ink, hot, blue = "#e9f1f5", "#ffc46b", "#17476f"
+    T = 12  # seconds per run
     css, out = "", ""
-    for i, (bg, ink, art) in enumerate(covers):
-        shut, open_ = 58 * i + 82, 58 * i  # a cover sits 82 further right while an earlier one is open
+
+    def lit(key, start, prop, off, on):
+        return (f".{key}{{animation:{key} {T}s linear infinite}}@keyframes {key}{{0%,{start}%{{{prop}:{off}}}"
+                f"{start + 2}%,94%{{{prop}:{on}}}98%,100%{{{prop}:{off}}}}}")
+
+    grid = "".join(f"M{x} 0V{PH}" for x in range(0, PW, 40)) + "".join(f"M0 {y}H{PW}" for y in range(0, PH, 40))
+    out += f'<rect width="{PW}" height="{PH}" fill="{blue}"/><path stroke="#fff" stroke-opacity=".07" d="{grid}"/>'
+    mid = 226
+    # planning steps
+    out += f'<path stroke="{ink}" stroke-opacity=".5" stroke-width="3" d="M540 {mid}H760"/>'
+    for i, (label, x) in enumerate((("Grill", 540), ("Plan", 640), ("Goal", 740))):
+        css += lit(f"p{i}", 16 + i * 7, "fill", blue, hot)
+        out += (f'<circle class="p{i}" cx="{x}" cy="{mid}" r="17" fill="{blue}" stroke="{ink}" stroke-width="3"/>'
+                + text(label, x, mid + 54, 23, ink, anchor="middle"))
+    # workers
+    names = ("core-worker", "ui-worker", "docs-worker", "assets-data-worker", "desktop-worker")
+    for i, label in enumerate(names):
+        y = 58 + i * 84
+        start, end = 38 + i * 1.5, 56 + (i * 7 % 5) * 2.5
+        css += (f".k{i}{{transform-origin:836px 0;animation:k{i} {T}s linear infinite}}@keyframes k{i}{{0%,{start}%{{transform:scaleX(0)}}"
+                f"{end}%,94%{{transform:scaleX(1);opacity:1}}98%{{transform:scaleX(1);opacity:0}}100%{{transform:scaleX(0);opacity:0}}}}")
+        out += (f'<path fill="none" stroke="{ink}" stroke-opacity=".5" stroke-width="3" d="M757 {mid}C800 {mid} 790 {y} 836 {y}M1030 {y}C1076 {y} 1060 {mid} 1100 {mid}"/>'
+                f'<rect x="836" y="{y - 23}" width="194" height="46" fill="{blue}"/><rect class="k{i}" x="836" y="{y - 23}" width="194" height="46" fill="{hot}" fill-opacity=".38"/>'
+                f'<rect x="836" y="{y - 23}" width="194" height="46" fill="none" stroke="{ink}" stroke-width="2"/>'
+                + text(label, 933, y + 7, 19, ink, anchor="middle"))
+    # gate and release
+    css += lit("q", 70, "stroke", ink, hot) + lit("z", 78, "fill", blue, hot)
+    css += (f".o{{transform-origin:1184px {mid}px;opacity:0;animation:o {T}s ease-out infinite}}"
+            "@keyframes o{0%,78%{opacity:0;transform:scale(.4)}80%{opacity:.9;transform:scale(1)}92%,100%{opacity:0;transform:scale(2.6)}}")
+    out += (f'<path stroke="{ink}" stroke-opacity=".5" stroke-width="3" d="M1100 {mid}H1166"/><path class="q" stroke="{ink}" stroke-width="9" d="M1104 {mid - 44}V{mid + 44}"/>'
+            f'<circle class="o" cx="1184" cy="{mid}" r="22" fill="none" stroke="{hot}" stroke-width="3"/>'
+            f'<circle class="z" cx="1184" cy="{mid}" r="20" fill="{blue}" stroke="{ink}" stroke-width="3"/>'
+            + text("QA", 1104, mid + 78, 23, ink, anchor="middle") + text("Release", 1184, mid + 54, 23, ink, anchor="middle"))
+    # the prompt types itself
+    css += f".y{{animation:y {T}s steps(34) infinite}}@keyframes y{{0%{{transform:translateX(0)}}14%,96%{{transform:translateX(440px)}}100%{{transform:translateX(440px)}}}}"
+    out += (text("ship-flow", 40, 206, 84, "#f7fafb", 600, -2) + text("从一个想法，到正式发布", 44, 260, 27, "#c9dbe6", "sc", 1)
+            + f'<rect x="40" y="300" width="420" height="52" fill="#0e3151"/>' + text("Use ship-flow to build my idea", 60, 333, 21, hot)
+            + f'<clipPath id="c"><rect x="56" y="304" width="400" height="44"/></clipPath><g clip-path="url(#c)">'
+            f'<g class="y" transform="translate(440 0)"><rect x="58" y="304" width="440" height="44" fill="#0e3151"/><rect x="58" y="312" width="11" height="27" fill="{hot}"/></g></g>')
+    return film(2, "ship-flow", css, out)
+
+
+def closer_look():
+    """Real screens of the portfolio: title, covers waking up under the pointer, film."""
+    n, T = 6, 18
+    css, out = "", ""
+    for i in range(n):  # each screen fades in over the previous one, then the first fades back in on top
+        a = i * 100 / n
         if i:
-            css += (f".c{i}{{transform:translateX({open_ if i < 2 else shut}px);animation:c{i} 15s cubic-bezier(.7,0,.2,1) infinite}}"
-                    f"@keyframes c{i}{{0%,{20*i-6}%{{transform:translateX({shut}px)}}{20*i}%,94%{{transform:translateX({open_}px)}}"
-                    f"100%{{transform:translateX({shut}px)}}}}")
-        out += (f'<g class="c{i}"><rect width="142" height="{PH}" fill="{bg}"/>{art}' + text(f"{i + 1:02}", 10, 32, 22, ink) + "</g>")
-    return film(3, "Closer Look", f"<style>{css}{STILL}</style>{out}")
+            css += f".x{i}{{opacity:0;animation:x{i} {T}s linear infinite}}@keyframes x{i}{{0%,{a - 3:.1f}%{{opacity:0}}{a:.1f}%,97%{{opacity:1}}100%{{opacity:0}}}}"
+        out += f'<image class="x{i}" width="{PW}" height="{PH}" href="{jpg(f"closer-look-{i}.jpg")}"/>'
+    return film(3, "Closer Look", css, out)
+
+
+def toolbox():
+    """A focus ring that turns to one tool after another."""
+    tools = ["TypeScript", "React", "Rust", "Tauri", "Canvas", "Web Workers", "Vite", "Shell"]
+    gap, n, T, h = 320, len(tools), 24, 200
+    stops = "".join(f"{(i + .72) * 100 / n:.2f}%{{transform:translateX(-{i * gap}px)}}{(i + 1) * 100 / n:.2f}%{{transform:translateX(-{(i + 1) * gap}px)}}" for i in range(n))
+    css = f".r{{animation:r {T}s cubic-bezier(.6,0,.2,1) infinite}}@keyframes r{{0%{{transform:none}}{stops}}}"
+    span = gap * n
+    ribs = "".join(f'<rect x="{x}" y="0" width="13" height="46" rx="3"/>' for x in range(-gap * 3, span + gap * 3, 20))
+    ticks = "".join(f'<rect x="{x - (1.5 if x % gap == 0 else 1)}" y="{146 - (18 if x % gap == 0 else 9)}" width="{3 if x % gap == 0 else 2}" height="{18 if x % gap == 0 else 9}"/>'
+                    for x in range(-gap * 3, span + gap * 3, 32))
+    words = "".join(text(tools[i % n], i * gap, 108, 40, "#f4efe6", 600, anchor="middle") for i in range(-3, n + 3))
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" role="img" aria-label="{", ".join(tools)}"><style>{css}{STILL}</style><defs>'
+        '<linearGradient id="b" x2="0" y2="1"><stop stop-color="#101011"/><stop offset=".3" stop-color="#2d2c2e"/><stop offset=".55" stop-color="#232224"/><stop offset="1" stop-color="#0c0c0d"/></linearGradient>'
+        '<linearGradient id="e"><stop stop-color="#0c0c0d"/><stop offset=".3" stop-color="#0c0c0d" stop-opacity="0"/><stop offset=".7" stop-color="#0c0c0d" stop-opacity="0"/><stop offset="1" stop-color="#0c0c0d"/></linearGradient>'
+        f'<clipPath id="k"><rect width="{W}" height="{h}" rx="10"/></clipPath></defs><g clip-path="url(#k)"><rect width="{W}" height="{h}" fill="url(#b)"/>'
+        f'<g transform="translate({W // 2} 0)"><g class="r"><g fill="#3d3b3e">{ribs}</g>{words}<g fill="#a8a29a">{ticks}</g></g></g>'
+        f'<rect y="150" width="{W}" height="2" fill="#000"/><path fill="#e8402c" d="M{W // 2 - 13} 180L{W // 2} 156L{W // 2 + 13} 180Z"/><rect width="{W}" height="{h}" fill="url(#e)"/></g></svg>'
+    )
 
 
 # Hero: an iris opens on a lake at dusk (dark theme) or morning (light theme).
@@ -178,6 +205,12 @@ def hero(t):
     rng = random.Random(4)
     stars = "".join(f'<circle class="t" style="animation-delay:{rng.uniform(-6, 0):.1f}s" cx="{rng.uniform(0, HW):.0f}" '
                     f'cy="{rng.uniform(0, 190):.0f}" r="{rng.uniform(.7, 1.9):.1f}"/>' for _ in range(90 if t["stars"] else 0))
+    if t["stars"]:  # a meteor every so often
+        extra = ('<g transform="translate(330 30) rotate(24)"><rect class="q" width="150" height="2.5" rx="1" fill="url(#tail)"/></g>'
+                 '<g transform="translate(900 20) rotate(30)"><rect class="q q2" width="110" height="2" rx="1" fill="url(#tail)"/></g>')
+    else:  # a few birds
+        extra = '<g class="q3" fill="none" stroke="#15303f" stroke-width="3" stroke-linecap="round">' + "".join(
+            f'<path d="M{x} {y}q{w} {-w * .8} {2 * w} 0q{w} {-w * .8} {2 * w} 0"/>' for x, y, w in ((0, 60, 9), (52, 40, 7), (70, 82, 8), (118, 62, 6))) + "</g>"
     land = (f'<path fill="url(#m1)" d="{area(ridge(11, 400, 190))}"/>',
             f'<path fill="url(#m2)" d="{area(ridge(23, 412, 128))}"/>'
             f'<path fill="url(#m3)" d="{area(ridge(37, 424, 66))}"/>'
@@ -206,13 +239,16 @@ def hero(t):
            ".l{animation:l 1.2s 2.7s both}@keyframes l{from{opacity:0;transform:translateY(10px)}}"
            ".t{animation:t 5s ease-in-out infinite}@keyframes t{50%{opacity:.25}}"
            ".u{animation:u 9s ease-in-out infinite}@keyframes u{50%{opacity:.7}}"
-           ".w{animation:w 7s ease-in-out infinite}@keyframes w{50%{transform:translateX(26px);opacity:.25}}" + STILL)
+           ".w{animation:w 7s ease-in-out infinite}@keyframes w{50%{transform:translateX(26px);opacity:.25}}"
+           ".q{opacity:0;animation:q 11s 5s ease-in infinite}.q2{animation-delay:10s}@keyframes q{0%{opacity:0;transform:translateX(-80px)}3%{opacity:1}8%,100%{opacity:0;transform:translateX(430px)}}"
+           ".q3{transform:translate(180px,0);animation:q3 46s linear infinite}@keyframes q3{from{transform:translate(-160px,40px)}to{transform:translate(1300px,-20px)}}" + STILL)
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {HW} {HH}" role="img" aria-label="Fabio Liang。{TAGLINE}"><style>{css}</style><defs>'
         + grad("sky", t["sky"]) + grad("m1", t["m1"]) + grad("m2", t["m2"]) + grad("m3", t["m3"]) + grad("lake", t["lake"])
+        + '<linearGradient id="tail"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>'
         + f'<radialGradient id="glow"><stop stop-color="{t["sun"]}" stop-opacity=".75"/><stop offset=".45" stop-color="{t["sun"]}" stop-opacity=".22"/><stop offset="1" stop-color="{t["sun"]}" stop-opacity="0"/></radialGradient>'
         f'<clipPath id="k"><rect width="{HW}" height="{HH}" rx="12"/></clipPath></defs><g clip-path="url(#k)"><g class="z">'
-        f'<g><rect width="{HW}" height="{SHORE}" fill="url(#sky)"/><g fill="#fff">{stars}</g>{sun}{land[0]}<g class="n">{title}</g>{land[1]}</g>'
+        f'<g><rect width="{HW}" height="{SHORE}" fill="url(#sky)"/><g fill="#fff">{stars}</g>{extra}{sun}{land[0]}<g class="n">{title}</g>{land[1]}</g>'
         f'<rect y="{SHORE}" width="{HW}" height="{HH}" fill="url(#lake)"/>'
         f'<g opacity=".3" transform="translate(0 {SHORE * 1.6:.1f}) scale(1 -.6)">{land[0]}{land[1]}</g>'
         f'<g fill="{t["sun"]}" opacity=".6">{ripples}</g></g>'
@@ -235,8 +271,9 @@ MORNING = dict(focus="#0b7a3b", stars=False, name="#15303f", sun="#fff6dc", pine
 for file, svg in {
     "hero-light.svg": hero(MORNING),
     "hero-dark.svg": hero(DUSK),
-    "frame-1-silverfix.svg": silverfix(),
-    "frame-2-ship-flow.svg": ship_flow(),
-    "frame-3-closer-look.svg": closer_look(),
+    "silverfix.svg": silverfix(),
+    "ship-flow.svg": ship_flow(),
+    "closer-look.svg": closer_look(),
+    "toolbox.svg": toolbox(),
 }.items():
     (OUT / file).write_text(svg)
